@@ -1,0 +1,45 @@
+name: Sync notes from ai-learning-notes
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'ai-learning-notes/**'
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-notes
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout user site
+        uses: actions/checkout@v4
+
+      - name: Clone source notes
+        run: git clone --depth 1 https://github.com/chongying30/ai-learning-notes.git /tmp/src
+
+      - name: Mirror files
+        run: |
+          rm -rf ai-learning-notes
+          mkdir -p ai-learning-notes
+          cp -r /tmp/src/index.html /tmp/src/notes /tmp/src/assets /tmp/src/.nojekyll ai-learning-notes/
+
+      - name: Commit and push
+        run: |
+          git config user.name "notes-sync-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "sync: mirror ai-learning-notes site"
+            git push
+          fi
