@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · 计算机视觉 | AI 应用笔记</title>
+<meta name="description" content="图像分类、目标检测与 NMS、语义与实例分割、点云三维处理，以及作物表型中的单株分割与株高估计。">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body>
+<div class="progress" data-progress></div>
+<header class="site">
+  <div class="wrap site-inner">
+    <a class="brand" href="../index.html"><span class="logo">AI</span><span>AI 应用笔记</span></a>
+    <nav class="site-nav"><a href="../index.html">知识地图</a><a href="03-deep-learning.html">上一章</a><a href="05-nlp-llm.html">下一章</a></nav>
+    <button class="theme-btn" data-theme-toggle type="button">☾ 深色</button>
+  </div>
+</header>
+
+<div class="wrap note-wrap">
+<article class="prose">
+  <p class="crumb"><a href="../index.html">← 返回知识地图</a> · 第 4 章</p>
+  <h1>计算机视觉</h1>
+  <p class="lead">从「图里是什么」到「在哪里、有多大、占多少体积」：视觉任务的粒度越细，数据与后处理的成本越高。</p>
+
+  <section id="s1">
+    <h2>4.1 任务谱系</h2>
+    <table>
+      <thead><tr><th>粒度</th><th>任务</th><th>输出</th><th>典型模型</th></tr></thead>
+      <tbody>
+        <tr><td>整图</td><td>分类</td><td>类别 / 概率</td><td>ResNet、ViT</td></tr>
+        <tr><td>区域</td><td>检测</td><td>框 + 类别 + 置信度</td><td>Faster R-CNN、YOLO 系列</td></tr>
+        <tr><td>像素</td><td>语义分割</td><td>每像素类别</td><td>U-Net、DeepLab</td></tr>
+        <tr><td>实例</td><td>实例分割</td><td>每个目标的掩码</td><td>Mask R-CNN</td></tr>
+        <tr><td>三维</td><td>点云分割 / 检测</td><td>点标签 / 三维框</td><td>PointNet++、PointPillars</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="s2">
+    <h2>4.2 分类与骨干网络</h2>
+    <p>分类是视觉的「预训练底座」。ResNet 用残差块解决深层退化，是工业界最常用的骨干之一；ViT 把图像切成 patch 当 token，用注意力建模全局关系，但更依赖大数据与预训练。</p>
+    <p>迁移学习几乎是默认操作：加载 ImageNet 预训练权重，替换分类头，先冻结骨干训练头部，再小学习率微调全部参数。样本几百张时，这比从头训练稳定得多。</p>
+  </section>
+
+  <section id="s3">
+    <h2>4.3 检测：从候选框到 NMS</h2>
+    <ul>
+      <li><b>两阶段</b>：先产生候选区域，再分类与回归（精度高、速度慢）；</li>
+      <li><b>单阶段</b>：直接在特征图上密集预测（YOLO、RetinaNet），实时性好；</li>
+      <li><b>Anchor-free</b>：预测中心点与尺寸，减少超参数。</li>
+    </ul>
+    <p>后处理用非极大值抑制（NMS）：按置信度排序，剔除与已保留框 IoU 超过阈值的重复框。IoU 定义为交集面积除以并集面积。</p>
+    <div class="formula">IoU = |A ∩ B| / |A ∪ B|</div>
+    <p>评测指标 mAP：在不同 IoU 阈值（如 0.5、0.5:0.95）下计算各类 AP 再平均。小目标、遮挡与密集场景是掉分主因。</p>
+  </section>
+
+  <section id="s4">
+    <h2>4.4 分割：细节与实例</h2>
+    <p>语义分割为每个像素分类。U-Net 的编码器逐层下采样提取语义，解码器逐层上采样恢复分辨率，跳跃连接把浅层细节直接送到对应层——这对边界精细的农业图像尤其重要。</p>
+    <p>实例分割要区分同类不同个体。Mask R-CNN 在 Faster R-CNN 的框分支上并行一个掩码分支，用 RoIAlign 解决量化误差。</p>
+    <p>评价用 IoU（区域重叠）或 Dice 系数；类别极不平衡时，mIoU 会被大类主导，需单独报告小类。</p>
+  </section>
+
+  <section id="s5">
+    <h2>4.5 点云与三维表型</h2>
+    <p>点云是无序、稀疏、密度不均的三维点集合。PointNet 用对称函数（最大池化）聚合无序点，PointNet++ 通过分层采样与局部聚合学习多尺度特征。</p>
+    <p>一个可复用的田间表型流水线：</p>
+    <ol>
+      <li><b>预处理</b>：去噪、裁剪地块、体素降采样；</li>
+      <li><b>地面滤波</b>：布料模拟（CSF）或渐进形态学，分离地面点；</li>
+      <li><b>单株分割</b>：欧氏聚类、区域生长，或基于深度网络/图割的分割；</li>
+      <li><b>性状提取</b>：株高 = 冠层高度高分位数 − 地面基准高度；冠幅用水平投影的包络；</li>
+      <li><b>一致性检验</b>：与手工测量做回归，报告 R² 与 RMSE。</li>
+    </ol>
+    <div class="tip"><b>经验：</b>株高对地面基准很敏感。同一株用不同地面拟合方法，结果可能差几厘米；报告时要写清基准定义与分位数取值。</div>
+  </section>
+
+  <section id="s6">
+    <h2>4.6 数据与评测</h2>
+    <ul>
+      <li><b>增强</b>：翻转、随机裁剪、色彩抖动、旋转缩放；点云可做绕轴旋转、镜像、局部丢弃。</li>
+      <li><b>标注</b>：先写标注规范（边界怎么定、遮挡怎么算），再做一致性抽检；标注错误会直接成为模型的上限。</li>
+      <li><b>划分</b>：按地块/植株划分，而不是随机按图划分，否则近 duplicate 样本会泄漏。</li>
+      <li><b>部署</b>：边缘设备优先考虑轻量骨干、量化与 TensorRT 加速。</li>
+    </ul>
+  </section>
+
+  <section id="quiz">
+    <h2>自测</h2>
+    <ol>
+      <li>为什么检测任务不能只看分类准确率？mAP 中的 IoU 阈值起什么作用？</li>
+      <li>U-Net 的跳跃连接解决了什么问题？去掉后会怎样？</li>
+      <li>点云单株分割时，如果两株叶片交叠严重，你会用什么策略改进？</li>
+    </ol>
+  </section>
+
+  <section id="refs">
+    <h2>延伸阅读</h2>
+    <ul>
+      <li>Ronneberger et al. U-Net: Convolutional Networks for Biomedical Image Segmentation. MICCAI 2015.</li>
+      <li>He et al. Mask R-CNN. ICCV 2017.</li>
+      <li>Qi et al. PointNet++: Deep Hierarchical Feature Learning on Point Sets. NeurIPS 2017.</li>
+      <li>Redmon et al. YOLO 系列论文（v1–v8 演进）。</li>
+    </ul>
+  </section>
+
+  <div class="pager"><a href="03-deep-learning.html">← 第 3 章 · 神经网络</a><a href="05-nlp-llm.html">第 5 章 · NLP 与大模型 →</a></div>
+</article>
+
+<aside class="toc">
+  <strong>本章目录</strong>
+  <a href="#s1">4.1 任务谱系</a>
+  <a href="#s2">4.2 分类与骨干</a>
+  <a href="#s3">4.3 目标检测</a>
+  <a href="#s4">4.4 分割</a>
+  <a href="#s5">4.5 点云与表型</a>
+  <a href="#s6">4.6 数据与评测</a>
+  <a href="#quiz">自测</a>
+  <a href="#refs">延伸阅读</a>
+</aside>
+</div>
+
+<footer class="site"><div class="wrap"><span>《人工智能应用》学习笔记 · D2RS 2026 Autumn</span><span><a href="https://github.com/chongying30/ai-learning-notes">GitHub 源码</a></span></div></footer>
+<script src="../assets/app.js"></script>
+</body>
+</html>

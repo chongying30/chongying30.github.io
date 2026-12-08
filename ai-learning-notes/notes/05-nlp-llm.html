@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · NLP 与大模型 | AI 应用笔记</title>
+<meta name="description" content="文本表示演进、预训练目标、提示工程、RAG 流程、LoRA 微调、Agent 与幻觉评测。">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body>
+<div class="progress" data-progress></div>
+<header class="site">
+  <div class="wrap site-inner">
+    <a class="brand" href="../index.html"><span class="logo">AI</span><span>AI 应用笔记</span></a>
+    <nav class="site-nav"><a href="../index.html">知识地图</a><a href="04-computer-vision.html">上一章</a><a href="06-ai-agriculture.html">下一章</a></nav>
+    <button class="theme-btn" data-theme-toggle type="button">☾ 深色</button>
+  </div>
+</header>
+
+<div class="wrap note-wrap">
+<article class="prose">
+  <p class="crumb"><a href="../index.html">← 返回知识地图</a> · 第 5 章</p>
+  <h1>NLP 与大模型</h1>
+  <p class="lead">这一章把「大模型能用」落到工程上：如何组织提示、如何接知识库、何时微调，以及怎么判断它是不是在胡说。</p>
+
+  <section id="s1">
+    <h2>5.1 文本表示的演进</h2>
+    <ul>
+      <li><b>词袋 / TF-IDF</b>：统计词频，丢失语序；至今仍是文本检索的强基线。</li>
+      <li><b>词向量（word2vec / GloVe）</b>：把词映射到低维空间，语义相近的词距离近，但一词多义无法区分。</li>
+      <li><b>上下文表示（ELMo / BERT）</b>：同一个词在不同句子里得到不同向量。</li>
+      <li><b>自回归大模型（GPT 系列）</b>：大规模预训练 + 指令微调 + 对齐，统一为「预测下一个 token」的生成范式。</li>
+    </ul>
+  </section>
+
+  <section id="s2">
+    <h2>5.2 预训练：两种目标</h2>
+    <p><b>掩码语言模型（MLM）</b>：随机遮住部分 token，让模型根据上下文猜回来，适合理解类任务（分类、抽取）。<b>自回归（AR）</b>：根据前文预测下一个 token，天然适合生成。</p>
+    <p>两者推动了统一的「预训练 → 指令微调 → 偏好对齐」流程。理解这个流程，就能判断一个需求应该用现成模型、微调，还是根本不该用大模型。</p>
+  </section>
+
+  <section id="s3">
+    <h2>5.3 提示工程：把要求写清楚</h2>
+    <p>一个稳定的提示通常包含四块：</p>
+    <ol>
+      <li><b>角色与目标</b>：你是谁、要完成什么；</li>
+      <li><b>输入与上下文</b>：材料是什么、边界在哪；</li>
+      <li><b>约束与格式</b>：字数、语言、必须包含/禁止出现的内容、输出 JSON schema；</li>
+      <li><b>示例</b>：给 1–3 个输入输出对，比只写形容词有效。</li>
+    </ol>
+    <p>思维链（CoT）通过「先分析再结论」提升多步推理质量，但会拉长输出、增加成本；对事实类问答，更重要的是要求模型引用给定材料，而不是「自由发挥」。</p>
+    <div class="tip"><b>实践：</b>把提示当代码管理——版本化、写清变更原因、用固定测试集回归，而不是每次在对话框里手改。</div>
+  </section>
+
+  <section id="s4">
+    <h2>5.4 RAG：让模型读你的资料</h2>
+    <p>标准流程：</p>
+    <ol>
+      <li><b>切分</b>：按标题/段落切块，保留重叠，块不宜过长；</li>
+      <li><b>向量化</b>：用嵌入模型把块编码入库；</li>
+      <li><b>检索</b>：问题向量与库内向量相似度召回 Top-k，可混入关键词检索（混合检索）；</li>
+      <li><b>重排</b>：用交叉编码器精排，提高前几条的命中率；</li>
+      <li><b>生成</b>：把片段拼进上下文，要求逐条标注引用；</li>
+      <li><b>评测</b>：分别看召回率（找没找到）与忠实度（有没有编）。</li>
+    </ol>
+    <p>RAG 的常见失败不在生成，而在检索：切分太碎丢上下文、块太大噪声多、嵌入模型不适配中文专业术语。先修检索，再谈提示。</p>
+  </section>
+
+  <section id="s5">
+    <h2>5.5 微调：从全参到 LoRA</h2>
+    <p>全参微调成本高、易灾难性遗忘。LoRA 冻结原权重，只训练两个低秩矩阵：</p>
+    <div class="formula">W′ = W + B·A，其中 A ∈ R<sup>r×d</sup>，B ∈ R<sup>k×r</sup>，r ≪ min(d, k)</div>
+    <p>可训练参数从百分比降到千分位，显存需求大幅下降。QLoRA 进一步把基座量化为 4bit。</p>
+    <p>微调适合「改变风格、格式、领域术语习惯」，不适合「灌入经常变化的事实」。数据质量比数量重要：几百条高质量样本往往胜过上万条噪声数据。</p>
+  </section>
+
+  <section id="s6">
+    <h2>5.6 Agent：把模型接到工具上</h2>
+    <p>Agent = 模型 + 工具调用 + 规划 + 记忆。它能查数据库、跑代码、发请求，也因此带来风险：越权操作、循环调用、注入攻击。</p>
+    <ul>
+      <li>工具要有最小权限与参数校验；</li>
+      <li>设置最大步数与超时，失败要有兜底；</li>
+      <li>写操作必须可回滚或人工确认；</li>
+      <li>把外部内容当不可信输入，防提示注入。</li>
+    </ul>
+  </section>
+
+  <section id="s7">
+    <h2>5.7 幻觉与评测</h2>
+    <p>幻觉的根源是模型在优化「像不像」而不是「对不对」。缓解手段：</p>
+    <ul>
+      <li>限定回答只能来自给定材料，无依据时说「不知道」；</li>
+      <li>强制引用原文片段，便于人工核验；</li>
+      <li>关键结论用第二个模型或人工复核；</li>
+      <li>结构化输出 + 程序校验（如 JSON schema、数值范围）。</li>
+    </ul>
+    <p>评测建议自建 50–200 条任务集，覆盖典型、边界与对抗样本，用统一 rubric 打分；LLM 当评委时要校准偏差，不能完全代替人工。</p>
+  </section>
+
+  <section id="quiz">
+    <h2>自测</h2>
+    <ol>
+      <li>什么情况下应该用 RAG 而不是微调？反过来呢？</li>
+      <li>LoRA 的低秩分解为什么能减少可训练参数？</li>
+      <li>如何设计一个能发现「模型编造引用」的评测用例？</li>
+    </ol>
+  </section>
+
+  <section id="refs">
+    <h2>延伸阅读</h2>
+    <ul>
+      <li>Vaswani et al. Attention Is All You Need. NeurIPS 2017.</li>
+      <li>Devlin et al. BERT. NAACL 2019；Brown et al. Language Models are Few-Shot Learners. NeurIPS 2020.</li>
+      <li>Lewis et al. Retrieval-Augmented Generation. NeurIPS 2020.</li>
+      <li>Hu et al. LoRA: Low-Rank Adaptation of Large Language Models. ICLR 2022.</li>
+    </ul>
+  </section>
+
+  <div class="pager"><a href="04-computer-vision.html">← 第 4 章 · 计算机视觉</a><a href="06-ai-agriculture.html">第 6 章 · AI + 农业 →</a></div>
+</article>
+
+<aside class="toc">
+  <strong>本章目录</strong>
+  <a href="#s1">5.1 文本表示演进</a>
+  <a href="#s2">5.2 预训练目标</a>
+  <a href="#s3">5.3 提示工程</a>
+  <a href="#s4">5.4 RAG</a>
+  <a href="#s5">5.5 LoRA 微调</a>
+  <a href="#s6">5.6 Agent</a>
+  <a href="#s7">5.7 幻觉与评测</a>
+  <a href="#quiz">自测</a>
+  <a href="#refs">延伸阅读</a>
+</aside>
+</div>
+
+<footer class="site"><div class="wrap"><span>《人工智能应用》学习笔记 · D2RS 2026 Autumn</span><span><a href="https://github.com/chongying30/ai-learning-notes">GitHub 源码</a></span></div></footer>
+<script src="../assets/app.js"></script>
+</body>
+</html>

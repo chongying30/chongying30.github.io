@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · 人工智能应用全景 | AI 应用笔记</title>
+<meta name="description" content="AI、机器学习与深度学习的关系，任务类型、落地四要素，以及大模型时代的三种应用形态。">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body>
+<div class="progress" data-progress></div>
+<header class="site">
+  <div class="wrap site-inner">
+    <a class="brand" href="../index.html"><span class="logo">AI</span><span>AI 应用笔记</span></a>
+    <nav class="site-nav"><a href="../index.html">知识地图</a><a href="02-ml-basics.html">下一章</a><a href="https://github.com/chongying30/ai-learning-notes">源码</a></nav>
+    <button class="theme-btn" data-theme-toggle type="button">☾ 深色</button>
+  </div>
+</header>
+
+<div class="wrap note-wrap">
+<article class="prose">
+  <p class="crumb"><a href="../index.html">← 返回知识地图</a> · 第 1 章</p>
+  <h1>人工智能应用全景</h1>
+  <p class="lead">把课程里零散的概念先放进一张地图：谁包含谁、能解决什么问题、一个真实应用需要哪几块拼图。</p>
+
+  <section id="s1">
+    <h2>1.1 三个层次：AI / ML / DL</h2>
+    <p><b>人工智能（AI）</b>是目标：让机器完成需要智能的任务。<b>机器学习（ML）</b>是当前最主要的方法：不写死规则，而是从数据中拟合规律。<b>深度学习（DL）</b>是机器学习的一个分支，用多层神经网络做表示学习。</p>
+    <div class="formula">AI ⊃ ML ⊃ DL ⊃（CNN / RNN / Transformer …）</div>
+    <p>可以用一个判断句区分三者：如果规则是人手写的，那是专家系统；如果特征是人工设计、模型去拟合权重，那是传统机器学习；如果连特征都由网络自己学出来，那是深度学习。</p>
+    <p>这条演进线对应三种成本结构：规则系统前期贵、后期维护难；传统 ML 依赖特征工程，数据量中等即可；深度学习把成本从「设计特征」转移到「采集标注数据 + 算力」。</p>
+  </section>
+
+  <section id="s2">
+    <h2>1.2 任务类型速查</h2>
+    <table>
+      <thead><tr><th>任务</th><th>输出</th><th>典型例子</th><th>常用指标</th></tr></thead>
+      <tbody>
+        <tr><td>分类</td><td>离散类别</td><td>叶片病害识别、垃圾邮件</td><td>准确率、F1、AUC</td></tr>
+        <tr><td>回归</td><td>连续数值</td><td>产量预测、株高估计</td><td>RMSE、MAE、R²</td></tr>
+        <tr><td>检测</td><td>框 + 类别</td><td>果实计数、行人检测</td><td>mAP@IoU</td></tr>
+        <tr><td>分割</td><td>像素级掩码</td><td>地块边界、单株冠层</td><td>IoU、Dice</td></tr>
+        <tr><td>生成</td><td>文本 / 图像 / 音频</td><td>摘要、配图、报告初稿</td><td>人工评分、任务指标</td></tr>
+        <tr><td>排序与推荐</td><td>有序列表</td><td>文献推荐、商品排序</td><td>NDCG、点击率</td></tr>
+        <tr><td>决策</td><td>动作序列</td><td>灌溉调度、机器人导航</td><td>累计回报、约束满足</td></tr>
+      </tbody>
+    </table>
+    <p>先认清任务类型，再选模型。把回归硬做成分类（比如把产量分箱）会丢信息；把分类当成回归（用 MSE 训分类）则违背了标签的离散性。</p>
+  </section>
+
+  <section id="s3">
+    <h2>1.3 一个应用系统的四个支柱</h2>
+    <ol>
+      <li><b>场景价值</b>：先回答「错了会怎样」。容错高的场景可以先辅助人工，容错低的必须留人工复核环节。</li>
+      <li><b>数据</b>：覆盖真实分布比数量更重要。田间数据要覆盖不同光照、生育期、地块与设备。</li>
+      <li><b>模型</b>：在指标达标的前提下选最小可用的模型，推理成本往往比训练精度更决定能否上线。</li>
+      <li><b>工程与运维</b>：数据管道、版本管理、监控告警、回滚方案。没有这一层，模型只能停留在 notebook。</li>
+    </ol>
+    <div class="tip"><b>经验法则：</b>一个 AI 项目 80% 的时间在数据和工程上。模型结构的新颖程度，通常不是项目成败的主因。</div>
+  </section>
+
+  <section id="s4">
+    <h2>1.4 大模型时代的三种应用形态</h2>
+    <h3>① 提示工程（Prompting）</h3>
+    <p>不改参数，通过角色设定、任务描述、约束与示例引导输出。成本最低，适合原型验证与轻量任务，但稳定性受输入影响大。</p>
+    <h3>② 检索增强生成（RAG）</h3>
+    <p>把外部知识库检索到的片段拼进上下文再生成。优点是知识可更新、可引用、可审计；难点在切分策略、召回质量与上下文长度管理。</p>
+    <h3>③ 参数微调（Fine-tuning）</h3>
+    <p>用领域数据继续训练，改变模型行为与风格。LoRA 等低秩方法把可训练参数降到很小，显存友好；但微调不能可靠地「注入新事实」，事实类知识仍应走检索。</p>
+    <p>三者的选择顺序通常是：先提示，不行再 RAG，最后才微调。每往上一层，数据准备与评测成本都显著上升。</p>
+  </section>
+
+  <section id="s5">
+    <h2>1.5 常见误区与自检清单</h2>
+    <ul>
+      <li><b>把演示当产品</b>：notebook 里 95% 的准确率，不等于现场可用；要考虑采集条件、延迟与异常输入。</li>
+      <li><b>只看单一指标</b>：类别不平衡时准确率会骗人，必须同时看召回率与混淆矩阵。</li>
+      <li><b>忽视数据泄漏</b>：同一植株的多个视角被分到训练集与测试集，指标会虚高。</li>
+      <li><b>没有基线</b>：先用简单方法（均值、阈值、逻辑回归）做基线，否则无法证明复杂模型的价值。</li>
+      <li><b>不可复现</b>：没记录随机种子、环境版本与数据版本，实验结果无法重现。</li>
+    </ul>
+    <blockquote>自检：这个任务错了代价多大？数据能否覆盖真实分布？有没有简单基线？上线后靠什么监控？四个问题答不上来，先别急着调模型。</blockquote>
+  </section>
+
+  <section id="quiz">
+    <h2>自测</h2>
+    <ol>
+      <li>专家系统、传统机器学习、深度学习三者在「特征由谁决定」上的区别是什么？</li>
+      <li>为什么说 RAG 比微调更适合处理经常变化的事实性知识？</li>
+      <li>一个田间病害识别项目准确率 98%，但农户反馈不好用，可能有哪些原因？</li>
+    </ol>
+  </section>
+
+  <section id="refs">
+    <h2>延伸阅读</h2>
+    <ul>
+      <li>Goodfellow, Bengio, Courville. <i>Deep Learning</i>. MIT Press, 2016.（第 1 章概述）</li>
+      <li>Bishop. <i>Pattern Recognition and Machine Learning</i>. Springer, 2006.</li>
+      <li>Lewis et al. Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks. NeurIPS 2020.</li>
+    </ul>
+  </section>
+
+  <div class="pager"><a href="../index.html">← 知识地图</a><a href="02-ml-basics.html">第 2 章 · 机器学习基础 →</a></div>
+</article>
+
+<aside class="toc">
+  <strong>本章目录</strong>
+  <a href="#s1">1.1 三个层次</a>
+  <a href="#s2">1.2 任务类型速查</a>
+  <a href="#s3">1.3 应用系统的四个支柱</a>
+  <a href="#s4">1.4 大模型的三种形态</a>
+  <a href="#s5">1.5 误区与自检</a>
+  <a href="#quiz">自测</a>
+  <a href="#refs">延伸阅读</a>
+</aside>
+</div>
+
+<footer class="site"><div class="wrap"><span>《人工智能应用》学习笔记 · D2RS 2026 Autumn</span><span><a href="https://github.com/chongying30/ai-learning-notes">GitHub 源码</a></span></div></footer>
+<script src="../assets/app.js"></script>
+</body>
+</html>

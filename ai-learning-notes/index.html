@@ -1,2 +1,99 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>部署测试</title></head><body><p>页面部署成功。</p></body></html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>《人工智能应用》学习笔记 · 知识地图</title>
+<meta name="description" content="《人工智能应用》课程学习笔记：7 个章节，覆盖机器学习基础、深度学习、计算机视觉、大模型与农业应用，支持全文检索与深色模式。">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body>
+<header class="site">
+  <div class="wrap site-inner">
+    <a class="brand" href="index.html"><span class="logo">AI</span><span>AI 应用笔记</span></a>
+    <nav class="site-nav">
+      <a href="index.html#chapters">知识地图</a>
+      <a href="notes/01-overview.html">开始阅读</a>
+      <a href="https://github.com/chongying30/ai-learning-notes">源码</a>
+    </nav>
+    <button class="theme-btn" data-theme-toggle type="button">☾ 深色</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>《人工智能应用》学习笔记</h1>
+    <p class="lead">把课程里的概念、公式与工程经验整理成一张可以检索的知识地图：从机器学习基础到深度学习，从视觉与大模型到农业场景落地。</p>
+    <div class="badges">
+      <span class="badge">7 个章节</span>
+      <span class="badge">全文检索</span>
+      <span class="badge">深色模式</span>
+      <span class="badge">纯静态 · 无构建依赖</span>
+    </div>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></line></path></svg>
+      <input type="search" placeholder="搜索章节、关键词或正文，例如：过拟合、RAG、株高" data-search aria-label="搜索笔记">
+    </div>
+    <p class="search-meta" data-search-meta>7 个章节 · 支持标题、关键词与正文检索</p>
+  </section>
+
+  <section id="chapters" class="grid" data-grid>
+    <a class="card" href="notes/01-overview.html">
+      <span class="num">CHAPTER 01</span>
+      <h3>人工智能应用全景</h3>
+      <p>AI / ML / DL 的关系、任务类型、落地四要素，以及大模型时代的三种应用形态。</p>
+      <div class="tags"><span class="tag">概念框架</span><span class="tag">落地路径</span></div>
+    </a>
+    <a class="card" href="notes/02-ml-basics.html">
+      <span class="num">CHAPTER 02</span>
+      <h3>机器学习基础</h3>
+      <p>损失与正则、偏差方差、交叉验证与评价指标，以及最容易踩坑的数据泄漏。</p>
+      <div class="tags"><span class="tag">监督学习</span><span class="tag">评估</span></div>
+    </a>
+    <a class="card" href="notes/03-deep-learning.html">
+      <span class="num">CHAPTER 03</span>
+      <h3>神经网络与训练</h3>
+      <p>反向传播、激活函数、优化器与归一化；卷积尺寸公式与注意力机制。</p>
+      <div class="tags"><span class="tag">反向传播</span><span class="tag">CNN</span><span class="tag">Transformer</span></div>
+    </a>
+    <a class="card" href="notes/04-computer-vision.html">
+      <span class="num">CHAPTER 04</span>
+      <h3>计算机视觉</h3>
+      <p>分类、检测、分割的范式与指标；点云三维处理与作物表型中的株高估计。</p>
+      <div class="tags"><span class="tag">检测</span><span class="tag">分割</span><span class="tag">点云</span></div>
+    </a>
+    <a class="card" href="notes/05-nlp-llm.html">
+      <span class="num">CHAPTER 05</span>
+      <h3>NLP 与大模型</h3>
+      <p>预训练与提示工程、RAG 的标准流程、LoRA 微调与 Agent 的边界。</p>
+      <div class="tags"><span class="tag">提示工程</span><span class="tag">RAG</span><span class="tag">LoRA</span></div>
+    </a>
+    <a class="card" href="notes/06-ai-agriculture.html">
+      <span class="num">CHAPTER 06</span>
+      <h3>AI + 农业</h3>
+      <p>田间 LiDAR 表型、多光谱长势分级与病害识别，以及真实田块的落地难点。</p>
+      <div class="tags"><span class="tag">表型</span><span class="tag">遥感</span><span class="tag">边缘部署</span></div>
+    </a>
+    <a class="card" href="notes/07-practice-ethics.html">
+      <span class="num">CHAPTER 07</span>
+      <h3>工程实践与伦理</h3>
+      <p>可复现实验、评测协议、上线监控、数据合规与可解释性。</p>
+      <div class="tags"><span class="tag">MLOps</span><span class="tag">合规</span><span class="tag">可解释</span></div>
+    </a>
+  </section>
+
+  <section class="results" data-results hidden></section>
+  <p class="empty" data-empty hidden>没有匹配的章节，换个关键词试试，例如「过拟合」「注意力」「NDVI」。</p>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>《人工智能应用》学习笔记 · D2RS 2026 Autumn</span>
+    <span>纯静态站点 · <a href="https://github.com/chongying30/ai-learning-notes">GitHub 源码</a></span>
+  </div>
+</footer>
+
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · 工程实践与伦理 | AI 应用笔记</title>
+<meta name="description" content="可复现实验、评测协议、上线监控、数据合规与可解释性，以及生成式 AI 辅助写作的声明。">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body>
+<div class="progress" data-progress></div>
+<header class="site">
+  <div class="wrap site-inner">
+    <a class="brand" href="../index.html"><span class="logo">AI</span><span>AI 应用笔记</span></a>
+    <nav class="site-nav"><a href="../index.html">知识地图</a><a href="06-ai-agriculture.html">上一章</a><a href="../index.html">返回首页</a></nav>
+    <button class="theme-btn" data-theme-toggle type="button">☾ 深色</button>
+  </div>
+</header>
+
+<div class="wrap note-wrap">
+<article class="prose">
+  <p class="crumb"><a href="../index.html">← 返回知识地图</a> · 第 7 章</p>
+  <h1>工程实践与伦理</h1>
+  <p class="lead">模型跑通只是开始。这一章讨论怎么让结果可复现、怎么证明有效、上线后怎么不翻车，以及使用 AI 时应守的边界。</p>
+
+  <section id="s1">
+    <h2>7.1 可复现：让别人能重跑你的实验</h2>
+    <ul>
+      <li><b>随机性</b>：固定 Python、NumPy、深度学习框架的随机种子；记录是否开启确定性算子。</li>
+      <li><b>环境</b>：导出 `requirements.txt` / `environment.yml`，注明 CUDA 与驱动版本。</li>
+      <li><b>数据</b>：数据版本化（DVC、对象存储快照），记录切分文件而非只记录比例。</li>
+      <li><b>实验</b>：日志记录超参、指标曲线、耗时与显存；一次实验一个目录。</li>
+      <li><b>代码</b>：训练、评估、推理分离；配置文件驱动，不在代码里硬编码路径。</li>
+    </ul>
+    <div class="tip"><b>最低标准：</b>换一台机器、拿到仓库与数据，能按 README 一步步复现出表格里的数字。</div>
+  </section>
+
+  <section id="s2">
+    <h2>7.2 评测协议：别自己骗自己</h2>
+    <ol>
+      <li>固定测试集，只在最后用一次；调参只看验证集。</li>
+      <li>多次运行（≥3 个种子），报告均值 ± 标准差，而不是挑最好的一次。</li>
+      <li>给出基线：均值预测、阈值规则、简单模型。</li>
+      <li>按关键维度分层报告：小目标、遮挡、不同地块、不同生育期。</li>
+      <li>统计检验：样本量小时用置信区间或配对检验，避免「高 0.3% 就是更好」。</li>
+    </ol>
+    <p>如果指标好得不像真的，先查数据泄漏（重复样本、同源分组、预处理穿越），再怀疑模型。</p>
+  </section>
+
+  <section id="s3">
+    <h2>7.3 上线与监控</h2>
+    <ul>
+      <li><b>灰度</b>：先小流量/小地块试用，观察错误率与人工干预率。</li>
+      <li><b>数据漂移</b>：监控输入分布（光照、设备、季节）与预测分布的变化。</li>
+      <li><b>性能</b>：延迟、吞吐、显存/功耗；边缘设备尤其要注意温度降频。</li>
+      <li><b>回滚</b>：模型与配置可一键切回上一版。</li>
+      <li><b>人工兜底</b>：低置信度样本转人工，形成持续标注闭环。</li>
+    </ul>
+  </section>
+
+  <section id="s4">
+    <h2>7.4 合规与隐私</h2>
+    <p>处理个人信息应遵循合法、正当、必要与诚信原则，做到：</p>
+    <ul>
+      <li><b>最小必要</b>：只采集任务需要的信息；</li>
+      <li><b>授权与告知</b>：明确用途、保存期限与共享范围；</li>
+      <li><b>脱敏</b>：人脸、车牌、位置等敏感字段做模糊或去标识化；</li>
+      <li><b>安全</b>：访问控制、传输加密、日志审计；</li>
+      <li><b>不滥用</b>：不把课程/科研数据用于未获授权的用途。</li>
+    </ul>
+    <p>公开数据集也要看许可证，商用与再分发条件可能不同。</p>
+  </section>
+
+  <section id="s5">
+    <h2>7.5 可解释与责任</h2>
+    <p>可解释方法分两类：</p>
+    <ul>
+      <li><b>局部解释</b>：Grad-CAM 看模型关注了图像哪块；SHAP 给出单样本的特征贡献。</li>
+      <li><b>全局解释</b>：特征重要性、部分依赖图、代理模型。</li>
+    </ul>
+    <p>解释不等于因果，热力图也可能误导；对外沟通时要说明适用边界。系统出错时，需要明确是人、数据、模型还是流程的责任，并保留审计痕迹。</p>
+  </section>
+
+  <section id="s6">
+    <h2>7.6 生成式 AI 辅助写作声明</h2>
+    <p>课程与期刊普遍要求披露 AI 使用情况。建议在文末注明：使用了什么工具、用于哪些环节（提纲、语言润色、代码调试）、哪些内容由作者独立完成、事实与引用是否逐条核验。</p>
+    <blockquote>原则：AI 可以辅助表达，但不能替代对事实与结论的责任。引用必须回到原文核对，不能把模型生成的「参考文献」直接写进论文。</blockquote>
+  </section>
+
+  <section id="quiz">
+    <h2>自测</h2>
+    <ol>
+      <li>列出三个会让实验结果无法复现的原因，并给出对应措施。</li>
+      <li>上线后准确率逐渐下降，可能是什么原因？怎么定位？</li>
+      <li>为什么「模型关注了病斑」的 Grad-CAM 图不能当作因果证据？</li>
+    </ol>
+  </section>
+
+  <section id="refs">
+    <h2>延伸阅读</h2>
+    <ul>
+      <li>Sculley et al. Hidden Technical Debt in Machine Learning Systems. NeurIPS 2015.</li>
+      <li>Selvaraju et al. Grad-CAM: Visual Explanations from Deep Networks. ICCV 2017.</li>
+      <li>Lundberg, Lee. A Unified Approach to Interpreting Model Predictions (SHAP). NeurIPS 2017.</li>
+      <li>《中华人民共和国个人信息保护法》（2021）相关条款。</li>
+    </ul>
+  </section>
+
+  <div class="pager"><a href="06-ai-agriculture.html">← 第 6 章 · AI + 农业</a><a href="../index.html">返回知识地图 →</a></div>
+</article>
+
+<aside class="toc">
+  <strong>本章目录</strong>
+  <a href="#s1">7.1 可复现</a>
+  <a href="#s2">7.2 评测协议</a>
+  <a href="#s3">7.3 上线与监控</a>
+  <a href="#s4">7.4 合规与隐私</a>
+  <a href="#s5">7.5 可解释与责任</a>
+  <a href="#s6">7.6 AI 辅助写作</a>
+  <a href="#quiz">自测</a>
+  <a href="#refs">延伸阅读</a>
+</aside>
+</div>
+
+<footer class="site"><div class="wrap"><span>《人工智能应用》学习笔记 · D2RS 2026 Autumn</span><span><a href="https://github.com/chongying30/ai-learning-notes">GitHub 源码</a></span></div></footer>
+<script src="../assets/app.js"></script>
+</body>
+</html>

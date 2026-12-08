@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · AI + 农业 | AI 应用笔记</title>
+<meta name="description" content="农业人工智能任务地图：田间 LiDAR 表型、单株分割与株高估计、多光谱 NDVI 长势分级、病害识别与落地难点。">
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body>
+<div class="progress" data-progress></div>
+<header class="site">
+  <div class="wrap site-inner">
+    <a class="brand" href="../index.html"><span class="logo">AI</span><span>AI 应用笔记</span></a>
+    <nav class="site-nav"><a href="../index.html">知识地图</a><a href="05-nlp-llm.html">上一章</a><a href="07-practice-ethics.html">下一章</a></nav>
+    <button class="theme-btn" data-theme-toggle type="button">☾ 深色</button>
+  </div>
+</header>
+
+<div class="wrap note-wrap">
+<article class="prose">
+  <p class="crumb"><a href="../index.html">← 返回知识地图</a> · 第 6 章</p>
+  <h1>AI + 农业：从点云到田块</h1>
+  <p class="lead">把前几章的方法放进田间：传感器怎么选、点云怎么变成性状、遥感怎么分级长势，以及为什么实验室指标到了地里会掉。</p>
+
+  <section id="s1">
+    <h2>6.1 任务地图</h2>
+    <table>
+      <thead><tr><th>方向</th><th>输入</th><th>输出</th><th>关键难点</th></tr></thead>
+      <tbody>
+        <tr><td>作物表型</td><td>LiDAR / RGB / 多光谱</td><td>株高、冠幅、叶面积、生物量</td><td>单株分割、地面基准</td></tr>
+        <tr><td>长势监测</td><td>卫星/无人机多光谱</td><td>NDVI 分级、胁迫预警</td><td>大气校正、混合像元</td></tr>
+        <tr><td>病虫草害</td><td>叶片/冠层图像</td><td>类别与严重度</td><td>复杂背景、域偏移</td></tr>
+        <tr><td>产量预测</td><td>遥感 + 气象 + 管理</td><td>单产 / 总产</td><td>小样本、时空外推</td></tr>
+        <tr><td>农机自动化</td><td>GNSS + 视觉/雷达</td><td>路径与作业动作</td><td>实时性、安全冗余</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="s2">
+    <h2>6.2 田间 LiDAR 表型流水线</h2>
+    <p>以玉米单株表型为例，一条可复现的流程：</p>
+    <ol>
+      <li><b>采集</b>：记录传感器型号、架高、扫描角度、行走速度与时间；同一批次保持参数一致。</li>
+      <li><b>预处理</b>：体素降采样（如 0.01–0.02 m）、统计离群点去除、地块裁剪。</li>
+      <li><b>地面滤波</b>：布料模拟滤波（CSF）或渐进形态学；输出地面点与数字地面模型。</li>
+      <li><b>单株分割</b>：非地面点做欧氏聚类（距离阈值 0.05–0.15 m），或区域生长；密度不均时先按行距先验切分。</li>
+      <li><b>性状提取</b>：株高 = 单株 z 的 95% 分位 − 株心地面高度；冠幅 = 水平投影凸包面积或最大跨度。</li>
+      <li><b>验证</b>：抽样手工测量，做 Bland–Altman 图与回归，报告 RMSE、MAPE 与 R²。</li>
+    </ol>
+    <div class="tip"><b>细节：</b>用最大 z 估株高易受噪点与倒伏叶片影响，95% 分位更稳；地面基准建议在株心邻域拟合平面，而不是全田平均高程。</div>
+  </section>
+
+  <section id="s3">
+    <h2>6.3 从点云到可解释的性状</h2>
+    <p>表型值必须能回答「怎么算的」。同一份点云，不同分位数、不同地面拟合会得到不同株高，因此论文与报告要写清：</p>
+    <ul>
+      <li>点云密度与降采样参数；</li>
+      <li>地面滤波算法与参数；</li>
+      <li>株高定义（最高点 / 分位数 / 拟合冠层顶面）；</li>
+      <li>参考真值的测量方式与误差范围。</li>
+    </ul>
+    <p>文献中地面激光与无人机 LiDAR 的株高误差通常在厘米级，但会随冠层密度、风与配准精度变化；跨设备迁移前应做小样本校准。</p>
+  </section>
+
+  <section id="s4">
+    <h2>6.4 多光谱遥感与长势分级</h2>
+    <p>最常用的植被指数是 NDVI：</p>
+    <div class="formula">NDVI = (NIR − R) / (NIR + R)</div>
+    <p>取值 −1 到 1，植被越茂盛通常越高。但 NDVI 在高生物量时饱和，且受土壤背景影响；可辅以 EVI、NDRE 等指数。</p>
+    <p>长势分级流程：云掩膜与大气校正 → 计算指数 → 地块掩膜与均值统计 → 时序平滑（S-G 滤波）→ 按分位数或聚类分为弱/中/强。分级阈值应在同一区域、同一生育期内标定，跨区域直接套用会失真。</p>
+  </section>
+
+  <section id="s5">
+    <h2>6.5 病害识别与域偏移</h2>
+    <p>实验室叶片图集上 98% 的模型，到田间可能掉到 70%：背景从白纸变成土壤与阴影，光照从均匀变成强反差，拍摄设备也变了。对策：</p>
+    <ul>
+      <li>训练集主动纳入田间图，而不是只用公开数据集；</li>
+      <li>强增强：亮度、色温、模糊、遮挡；</li>
+      <li>域适应：先在源域预训练，再在目标域小样本微调；</li>
+      <li>把「拍到病斑」作为检测任务，而不是整图分类。</li>
+    </ul>
+  </section>
+
+  <section id="s6">
+    <h2>6.6 落地难点与工程建议</h2>
+    <ol>
+      <li><b>样本少且不平衡</b>：先做基线，再用迁移学习与少样本方法；同时扩充数据比调模型更划算。</li>
+      <li><b>标注成本</b>：点云单株分割的标注极贵，优先用无监督聚类 + 人工少量修正。</li>
+      <li><b>跨地块泛化</b>：按地块划分验证集，报告最差地块而不是平均值。</li>
+      <li><b>边缘算力</b>：机载设备用轻量模型 + 量化；重计算放到回传后的服务器。</li>
+      <li><b>可解释</b>：农户需要知道「为什么这块地标红」，给出指数阈值与影像证据比只给分数有效。</li>
+    </ol>
+  </section>
+
+  <section id="quiz">
+    <h2>自测</h2>
+    <ol>
+      <li>为什么用 95% 分位而不是最大值估计株高？分别在什么情况下会出错？</li>
+      <li>NDVI 在高生物量时为什么会饱和？可以换成什么指数？</li>
+      <li>设计一个验证「模型跨地块泛化」的实验方案。</li>
+    </ol>
+  </section>
+
+  <section id="refs">
+    <h2>延伸阅读</h2>
+    <ul>
+      <li>Li et al. 田间作物表型高通量获取与解析综述（农业工程领域综述文献）。</li>
+      <li>Qi et al. PointNet++（点云特征学习基础）. NeurIPS 2017.</li>
+      <li>Rouse et al. Monitoring Vegetation Systems in the Great Plains with ERTS. 1974.（NDVI 原始文献）</li>
+      <li>Zhang et al. Cloth Simulation Filter for Airborne LiDAR Point Clouds. 2016.（CSF 地面滤波）</li>
+    </ul>
+  </section>
+
+  <div class="pager"><a href="05-nlp-llm.html">← 第 5 章 · NLP 与大模型</a><a href="07-practice-ethics.html">第 7 章 · 工程与伦理 →</a></div>
+</article>
+
+<aside class="toc">
+  <strong>本章目录</strong>
+  <a href="#s1">6.1 任务地图</a>
+  <a href="#s2">6.2 LiDAR 表型流水线</a>
+  <a href="#s3">6.3 可解释的性状</a>
+  <a href="#s4">6.4 遥感长势分级</a>
+  <a href="#s5">6.5 病害与域偏移</a>
+  <a href="#s6">6.6 落地难点</a>
+  <a href="#quiz">自测</a>
+  <a href="#refs">延伸阅读</a>
+</aside>
+</div>
+
+<footer class="site"><div class="wrap"><span>《人工智能应用》学习笔记 · D2RS 2026 Autumn</span><span><a href="https://github.com/chongying30/ai-learning-notes">GitHub 源码</a></span></div></footer>
+<script src="../assets/app.js"></script>
+</body>
+</html>
